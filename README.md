@@ -117,15 +117,27 @@ pnpm migrate:create describe-the-change   # commit the generated files in src/mi
 Uploads must go to R2 on Vercel, because the server's disk is not permanent. Set the `S3_*`
 variables.
 
-### VPS with Docker
+### VPS with Docker (one command)
+
+On a fresh Ubuntu/Debian server, point the domain's A record at the server, then:
 
 ```bash
-cp .env.example .env        # fill it in; S3 is optional here (uploads stay in a Docker volume)
-docker compose up -d --build
+sudo apt-get update && sudo apt-get install -y git
+git clone https://github.com/arvinkhantpp/nrproperty.git && cd nrproperty
+./deploy.sh nrproperty.com
 ```
 
-This runs Postgres and the site on port 3000. Put Caddy or Nginx in front for HTTPS. Back up the
-`pgdata` and `media` volumes.
+`deploy.sh` installs Docker if needed (and adds swap on small servers), creates `.env` with random
+secrets on the first run, starts Postgres, builds and starts the site on port **3012**, loads the
+placeholder content into the empty database, and sets up Caddy (or an Nginx site, if Nginx is
+already installed) so `https://nrproperty.com` works. Then open `/admin` to create the first admin
+user, and fill in the email, Turnstile, Google Sheets and Meta keys in `.env` (then run `./deploy.sh`
+again).
+
+- Update to the latest code: `./deploy.sh` (pulls, rebuilds, restarts; safe to run any time)
+- Another port: `./deploy.sh --port 3020` · no web server changes: `--no-proxy` · see all options: `./deploy.sh --help`
+- Logs: `docker compose logs -f app`
+- Postgres only listens on `127.0.0.1`. Back up the `pgdata`, `media` and `media-private` volumes.
 
 ### Cloudflare R2 (media and landowner documents)
 
