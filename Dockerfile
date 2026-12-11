@@ -2,7 +2,9 @@
 # Production image for a VPS. Vercel deploys don't use this file.
 
 FROM node:22-alpine AS base
-RUN apk add --no-cache libc6-compat && corepack enable pnpm
+# Fetch pnpm into the image now, so one-off commands (the seed) don't stop to ask before downloading it.
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+RUN apk add --no-cache libc6-compat && corepack enable pnpm && pnpm --version
 WORKDIR /app
 
 FROM base AS deps
