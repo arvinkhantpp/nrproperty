@@ -11,6 +11,9 @@ import { getPosts, getRouteContent } from '@/lib/cms'
 import { cn } from '@/lib/cn'
 import { buildMetadata } from '@/lib/metadata'
 
+// Reads the query string, so it renders on each request.
+export const dynamic = 'force-dynamic'
+
 const CATEGORIES = ['buying', 'landowner', 'nrb', 'news'] as const
 type Category = (typeof CATEGORIES)[number]
 type Search = { category?: string; page?: string }

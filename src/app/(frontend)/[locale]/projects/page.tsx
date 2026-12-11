@@ -11,6 +11,9 @@ import { cn } from '@/lib/cn'
 import { buildMetadata } from '@/lib/metadata'
 import { toCardProps } from '@/lib/project-card'
 
+// Reads the query string, so it renders on each request.
+export const dynamic = 'force-dynamic'
+
 type Search = { status?: string; type?: string; area?: string; size?: string; beds?: string; page?: string }
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Search> }
 

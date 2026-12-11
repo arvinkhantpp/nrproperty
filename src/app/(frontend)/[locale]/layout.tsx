@@ -33,8 +33,12 @@ type Props = {
   params: Promise<{ locale: string }>
 }
 
+// No pages are rendered at build time: each page is rendered on its first visit and then cached
+// until a save in the admin refreshes it. On a fresh server the database is still empty during the
+// build (the placeholder content is loaded afterwards), so pages rendered at build time would be
+// stuck empty. It also keeps the build fast and light on small servers.
 export function generateStaticParams() {
-  return routing.locales.map((locale) => ({ locale }))
+  return []
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

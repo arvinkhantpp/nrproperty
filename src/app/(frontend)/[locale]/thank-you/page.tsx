@@ -11,6 +11,9 @@ import { FORM_TYPES, type FormType } from '@/lib/forms/schemas'
 import { fileUrl } from '@/lib/media'
 import { getSiteData } from '@/lib/site'
 
+// Reads the query string, so it renders on each request.
+export const dynamic = 'force-dynamic'
+
 type Props = {
   params: Promise<{ locale: string }>
   searchParams: Promise<{ form?: string; project?: string }>
