@@ -6,8 +6,9 @@ import { areaPath } from '@/lib/areas'
 import { payloadClient } from '@/lib/cms'
 import { SITE_URL } from '@/lib/metadata'
 
-// Rebuilt at most hourly; CMS changes also revalidate the pages themselves.
-export const revalidate = 3600
+// Built on request, not during `next build`, so the site image can be built without a database
+// (see .github/workflows/image.yml).
+export const dynamic = 'force-dynamic'
 
 /** Pages that exist only to confirm or redirect, never worth indexing. */
 const SKIP_PAGES = new Set(['home', 'thank-you'])

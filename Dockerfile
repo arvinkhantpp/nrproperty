@@ -9,11 +9,14 @@ FROM base AS deps
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 
-FROM base AS builder
+# Source plus dependencies, without a build: enough for one-off commands such as the seed.
+FROM base AS source
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-# The build renders pages that read the CMS, so the database must be reachable at build time.
+
+FROM source AS builder
+# Pages render on request, so the build doesn't need a live database (any URL will do).
 ARG DATABASE_URL
 ARG PAYLOAD_SECRET
 ARG NEXT_PUBLIC_SITE_URL

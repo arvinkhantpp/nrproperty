@@ -8,8 +8,9 @@
 #   1. Installs Docker if it is missing (and adds swap on small servers so the build doesn't run out of memory).
 #   2. Pulls the latest code from git.
 #   3. Creates .env on the first run, with random secrets and a random database password.
-#   4. Starts Postgres, builds the site and starts it on port APP_PORT (default 3012).
-#   5. Loads the placeholder content into an empty database (first run only).
+#   4. Starts Postgres and downloads the site image GitHub built (BUILD_ON_SERVER=1 in .env: builds here).
+#   5. Loads the placeholder content into an empty database (first run only), then starts the site
+#      on port APP_PORT (default 3012).
 #   6. With a domain: points Caddy (or Nginx) at the site, so https://<domain> works.
 #
 # Options:
@@ -58,7 +59,7 @@ DC="$SUDO docker compose"
 mem_kb=$(awk '/MemTotal/ {print $2}' /proc/meminfo)
 swap_kb=$(awk '/SwapTotal/ {print $2}' /proc/meminfo)
 if [ $(( (mem_kb + swap_kb) / 1024 )) -lt 3500 ] && [ ! -f /swapfile ]; then
-  say "Adding a 4 GB swap file (the build needs more memory than this server has)"
+  say "Adding a 4 GB swap file (small servers need it)"
   $SUDO fallocate -l 4G /swapfile || $SUDO dd if=/dev/zero of=/swapfile bs=1M count=4096
   $SUDO chmod 600 /swapfile && $SUDO mkswap /swapfile && $SUDO swapon /swapfile
   grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' | $SUDO tee -a /etc/fstab >/dev/null
@@ -131,18 +132,45 @@ fi
 # Keep the app's own DATABASE_URL in step with the container setup (compose overrides it anyway).
 set_env DATABASE_URL "postgres://$(get_env POSTGRES_USER):$(get_env POSTGRES_PASSWORD)@db:5432/$(get_env POSTGRES_DB)"
 
-# ── 4. Build and start ───────────────────────────────────────────────────────
+# ── 4. Site image ────────────────────────────────────────────────────────────
+SEEDING=0
+{ [ "$FIRST_RUN" = 1 ] || [ "$SEED" = 1 ]; } && SEEDING=1
 say "Starting Postgres"
 $DC up -d --wait db
-say "Building and starting the site (the first build takes a few minutes)"
-$DC up -d --build app
-$SUDO docker image prune -f >/dev/null || true
+if [ "$(get_env BUILD_ON_SERVER)" = 1 ]; then
+  say "Building the site on this server (BUILD_ON_SERVER=1; slow on small servers)"
+  $DC build app
+  [ "$SEEDING" = 1 ] && $DC --profile tools build tools
+else
+  say "Downloading the site image that GitHub built"
+  pulled=1
+  $DC pull app || pulled=0
+  [ "$SEEDING" = 1 ] && { $DC --profile tools pull tools || pulled=0; }
+  if [ "$pulled" = 0 ]; then
+    warn "Couldn't download the image from ghcr.io. Check that GitHub's 'Build site image' workflow finished"
+    warn "and that the nrproperty package is public (GitHub > Packages > nrproperty > Package settings)."
+    warn "Or build here instead: echo BUILD_ON_SERVER=1 >> .env && ./deploy.sh"
+    exit 1
+  fi
+  if [ -n "$DOMAIN" ]; then
+    warn "Set the repository variable NEXT_PUBLIC_SITE_URL=https://$DOMAIN on GitHub (Settings > Secrets and"
+    warn "variables > Actions > Variables) and re-run 'Build site image', so links in the image use the domain."
+  fi
+fi
 
-# ── 5. Placeholder content ───────────────────────────────────────────────────
-if [ "$FIRST_RUN" = 1 ] || [ "$SEED" = 1 ]; then
+# ── 5. Placeholder content, then start the site ──────────────────────────────
+# The seed runs before the site starts, so the site never caches pages from an empty database.
+if [ "$SEEDING" = 1 ]; then
   say "Loading placeholder content (skipped if the database already has content)"
   $DC --profile tools run --rm tools pnpm seed || warn "Seed failed; the site still works. Try again with ./deploy.sh --seed"
 fi
+say "Starting the site"
+if [ "$SEEDING" = 1 ]; then
+  $DC up -d --no-build --force-recreate app
+else
+  $DC up -d --no-build app
+fi
+$SUDO docker image prune -f >/dev/null || true
 
 # ── 6. HTTPS proxy ───────────────────────────────────────────────────────────
 if [ -n "$DOMAIN" ] && [ "$PROXY" = 1 ]; then

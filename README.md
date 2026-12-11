@@ -128,13 +128,19 @@ git clone https://github.com/arvinkhantpp/nrproperty.git && cd nrproperty
 ```
 
 `deploy.sh` installs Docker if needed (and adds swap on small servers), creates `.env` with random
-secrets on the first run, starts Postgres, builds and starts the site on port **3012**, loads the
-placeholder content into the empty database, and sets up Caddy (or an Nginx site, if Nginx is
+secrets on the first run, starts Postgres, downloads the site image that GitHub built, loads the
+placeholder content into the empty database, starts the site on port **3012**, and sets up Caddy (or an Nginx site, if Nginx is
 already installed) so `https://nrproperty.com` works. Then open `/admin` to create the first admin
 user, and fill in the email, Turnstile, Google Sheets and Meta keys in `.env` (then run `./deploy.sh`
 again).
 
-- Update to the latest code: `./deploy.sh` (pulls, rebuilds, restarts; safe to run any time)
+- Update to the latest code: push to `main`, wait for GitHub's **Build site image** workflow, then run
+  `./deploy.sh` (pulls the new image and restarts; safe to run any time)
+- The image is built on GitHub because a small server runs out of memory building it. The site URL
+  is baked into the image: set the repository variable `NEXT_PUBLIC_SITE_URL` (Settings > Secrets and
+  variables > Actions > Variables) and re-run the workflow when the domain changes. The
+  `nrproperty` package on GitHub must be public, or the server must `docker login ghcr.io`.
+- Build on the server instead: add `BUILD_ON_SERVER=1` to `.env` (needs about 3 GB of memory)
 - Another port: `./deploy.sh --port 3020` · no web server changes: `--no-proxy` · see all options: `./deploy.sh --help`
 - Logs: `docker compose logs -f app`
 - Postgres only listens on `127.0.0.1`. Back up the `pgdata`, `media` and `media-private` volumes.
