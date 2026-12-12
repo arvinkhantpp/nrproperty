@@ -46,7 +46,7 @@ jobs:
           build-args: |
             DATABASE_URL=postgres://build:build@127.0.0.1:1/build
             PAYLOAD_SECRET=build-only-not-used-at-runtime
-            NEXT_PUBLIC_SITE_URL=${{ vars.NEXT_PUBLIC_SITE_URL || 'http://103.98.76.204:3012' }}
+            NEXT_PUBLIC_SITE_URL=${{ vars.NEXT_PUBLIC_SITE_URL || 'https://nrproperties.xyz' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
