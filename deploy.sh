@@ -164,6 +164,9 @@ if [ "$SEEDING" = 1 ]; then
   say "Loading placeholder content (skipped if the database already has content)"
   $DC --profile tools run --rm tools pnpm seed || warn "Seed failed; the site still works. Try again with ./deploy.sh --seed"
 fi
+# The seed writes media as root, but the site runs as user 1001 and must be able to save uploads there.
+$DC run --rm --no-deps --user root --entrypoint chown app -R 1001:1001 /app/media /app/media-private >/dev/null \
+  || warn "Couldn't fix the media folder's owner; uploads may fail."
 say "Starting the site"
 if [ "$SEEDING" = 1 ]; then
   $DC up -d --no-build --force-recreate app
